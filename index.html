@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>Balacubaco PRO</title>
+
+<style>
+body {
+    background: pink;
+    text-align: center;
+    font-family: Arial;
+    margin: 0;
+    padding-bottom: 200px; 
+}
+
+img {
+    position: absolute;
+}
+
+/* IMAGENS PRINCIPAIS */
+#img1 { width:150px; top:20px; left:20px; }
+#img2 { width:200px; top:20px; right:20px; }
+#img4 { width:150px; bottom:20px; right:20px; }
+
+/* NOVAS IMAGENS - AJUSTADAS */
+#img5 { width:180px; top:250px; right:50px; } 
+#img6 { width:180px; top:500px; right:50px; }
+
+/* img7: canto inferior esquerdo */
+#img7 { width:220px; bottom:150px; left:80px; } 
+
+/* IMAGEM 8 - AJUSTADA (Logo acima da img7) */
+#img8 { 
+    width: 120px; 
+    bottom: 400px; /* Fica acima da img7 (que está no 150px) */
+    left: 130px;   /* Fica centralizada em relação à img7 */
+    /* Removidos o top, transform e left: 50% antigos */
+    z-index: 10;   /* Garante que ela fique por cima caso as fotos se encostem */
+}
+
+/* GIF CORAÇÃO */
+#coracao {
+    width: 100px;
+    top: 100px;
+    left: 100px;
+}
+
+/* AREAS */
+#postsArea { display: none; }
+
+input, button {
+    margin:10px;
+    padding:10px;
+}
+
+/* CAIXA DE TEXTO MAIOR */
+#texto {
+    width: 400px;
+    height: 150px;
+    font-size: 16px;
+    border-radius: 8px;
+    resize: vertical;
+    padding: 10px;
+    margin: 10px;
+}
+
+/* ESTILO DOS POSTS (FUNDO BRANCO) */
+.post-card {
+    background-color: white;
+    padding: 15px;
+    margin: 15px auto;
+    border-radius: 10px;
+    width: 80%;
+    max-width: 400px;
+    text-align: left;
+    box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.post-autor {
+    font-weight: bold;
+    color: #ff1493; /* Rosa escuro */
+    margin-bottom: 8px;
+    font-size: 18px;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 5px;
+}
+
+.post-texto {
+    color: #333;
+    font-size: 16px;
+    word-wrap: break-word;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Balacubaco 😎🔥</h1>
+
+<div id="loginArea">
+    <input id="usuario" placeholder="Usuário"><br>
+    <input id="senha" type="password" placeholder="Senha"><br>
+
+    <button onclick="login()">Entrar</button>
+    <button onclick="register()">Cadastrar</button>
+</div>
+
+<div id="postsArea">
+    <h2 id="bemvindo"></h2>
+    <button onclick="logout()">Sair</button>
+
+    <h3>Escreva algo</h3>
+    <textarea id="texto" placeholder="O que você está pensando?"></textarea><br>
+    <button onclick="enviar()">Enviar</button>
+
+    <h3>Posts</h3>
+    <div id="lista"></div>
+</div>
+
+<img src="img1.png" id="img1">
+<img src="img2.jpg" id="img2">
+<img src="img4.png" id="img4">
+<img src="img5.jpeg" id="img5">
+<img src="img6.jpeg" id="img6">
+<img src="img.7.jpeg" id="img7">
+<img src="img8.jpeg" id="img8">
+
+<img src="coracao.gif" id="coracao">
+
+<script>
+
+// VERIFICA LOGIN
+function verificarLogin() {
+    fetch('/me')
+    .then(res => res.json())
+    .then(data => {
+        if (data.logado) {
+            mostrarPosts(data.usuario);
+        }
+    });
+}
+
+function mostrarPosts(user) {
+    document.getElementById('loginArea').style.display = "none";
+    document.getElementById('postsArea').style.display = "block";
+    document.getElementById('bemvindo').innerText = "Bem-vindo, " + user + " 😎";
+    carregarPosts();
+}
+
+// LOGIN
+function login() {
+    fetch('/login', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+            usuario: document.getElementById('usuario').value,
+            senha: document.getElementById('senha').value
+        })
+    })
+    .then(res=>res.text())
+    .then(msg=>{
+        alert(msg);
+        if(msg.includes("Login OK")){
+            mostrarPosts(document.getElementById('usuario').value);
+        }
+    });
+}
+
+// CADASTRO
+function register() {
+    fetch('/register', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+            usuario: document.getElementById('usuario').value,
+            senha: document.getElementById('senha').value
+        })
+    })
+    .then(res=>res.text())
+    .then(alert);
+}
+
+// LOGOUT
+function logout() {
+    fetch('/logout')
+    .then(()=>location.reload());
+}
+
+// ENVIAR POST
+function enviar() {
+    fetch('/post', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({
+            conteudo: document.getElementById('texto').value
+        })
+    })
+    .then(res=>res.text())
+    .then(msg=>{
+        alert(msg);
+        document.getElementById('texto').value = ""; 
+        carregarPosts();
+    });
+}
+
+// CARREGAR POSTS
+function carregarPosts() {
+    fetch('/posts')
+    .then(res=>res.json())
+    .then(data=>{
+        let lista = document.getElementById('lista');
+        lista.innerHTML = "";
+        
+        data.forEach(p=>{
+            let divPost = document.createElement("div");
+            divPost.className = "post-card";
+            
+            let divAutor = document.createElement("div");
+            divAutor.className = "post-autor";
+            divAutor.innerText = p.autor ? p.autor : "Anônimo"; 
+            
+            let divTexto = document.createElement("div");
+            divTexto.className = "post-texto";
+            divTexto.innerText = p.conteudo;
+            
+            divPost.appendChild(divAutor);
+            divPost.appendChild(divTexto);
+            lista.appendChild(divPost);
+        });
+    });
+}
+
+verificarLogin();
+
+</script>
+
+</body>
+</html>
